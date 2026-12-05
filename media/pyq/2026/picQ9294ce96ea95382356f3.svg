@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 248" width="250" role="img" aria-label="Concentric circles C1 and C2 centred at the origin with radii 8 and 2">
+  <path d="M15 125H238 M125 15V235" fill="none" stroke="#607286" stroke-width="1"/>
+  <path d="M233 121l5 4-5 4 M121 20l4-5 4 5" fill="none" stroke="#607286"/>
+  <circle cx="125" cy="125" r="88" fill="none" stroke="#065e5a" stroke-width="2"/>
+  <circle cx="125" cy="125" r="22" fill="#d9ebe9" stroke="#1a5772" stroke-width="2"/>
+  <path d="M213 121v8 M147 121v8" stroke="#11243e"/>
+  <text x="240" y="126">x</text><text x="132" y="20">y</text>
+  <text x="120" y="141">O</text><text x="143" y="144">2</text><text x="210" y="144">8</text>
+  <text x="177" y="51">C₁</text><text x="151" y="101">C₂</text>
+</svg>
