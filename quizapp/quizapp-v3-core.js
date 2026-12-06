@@ -46,6 +46,22 @@
   let dh_timerInterval = null;
   let dh_totalQuizSeconds = 0;
 
+  const dh_diagramWidths = {
+    'Ch12/picQ15.svg': 320,
+    'Ch12/picQ18.svg': 340,
+    'picQ13.svg': 270,
+    'picQ52.svg': 320,
+    'Ch12/picQ20.svg': 305
+  };
+  const dh_diagramImageStyle = 'display:block;width:auto;height:auto;max-width:100%;max-height:260px;margin:0 auto;';
+
+  function dh_questionDiagram(url, assetPath = '') {
+    const width = dh_diagramWidths[assetPath] ?? 420;
+    return `<span class="structural-diagram-box" style="display:block;margin:12px auto;text-align:center;width:100%;max-width:${width}px;">
+      <img src="${url}" alt="${assetPath}" style="${dh_diagramImageStyle}" loading="lazy" />
+    </span>`;
+  }
+
   async function dh_loadMetadata() {
     const cls = document.getElementById("dh-class-select").value;
     const chSelect = document.getElementById("dh-chapter-select");
@@ -216,7 +232,7 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
     if (q.images && q.images.length > 0) {
       q.images.forEach(imgUrl => {
         if(imgUrl.trim() !== "") {
-          qImgsHtml += `<img src="${imgUrl}" alt=""/>`;
+          qImgsHtml += dh_questionDiagram(imgUrl);
         }
       });
     }
@@ -227,7 +243,7 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
     const labels = ["A", "B", "C", "D"];
     let optionsHtml = q.options.map((opt, idx) => {
       const isChecked = (savedAns === labels[idx]) ? "checked" : "";
-      const optImgHtml = opt.img ? `<img src="${opt.img}" alt="Option Graphic" style="max-width:150px; height:auto; display:block; margin-top:6px; border:1px solid #eee;"/>` : "";
+      const optImgHtml = opt.img ? `<img src="${opt.img}" alt="Option Graphic" style="${dh_diagramImageStyle} max-width:min(150px, 100%); margin-top:6px; border:1px solid #eee;"/>` : "";
       const disabledAttr = isEvaluated ? "disabled" : "";
 
 	return `
@@ -626,7 +642,7 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
       let qImgsHtml = ""; 
 
       if (q.images && q.images.length > 0) {
-        q.images.forEach(imgUrl => { if(imgUrl.trim() !== "") qImgsHtml += `<img src="${imgUrl}"/>`; });
+        q.images.forEach(imgUrl => { if(imgUrl.trim() !== "") qImgsHtml += dh_questionDiagram(imgUrl); });
       }
 
       let trueKeyLetter = trackingMatrix[idx] ? trackingMatrix[idx].correctOpt : "N/A"; 
@@ -780,33 +796,26 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
       return dirPath ? `${dirPath}/${file}` : file;
     }
 
-    cards.forEach(card => {
-      // 1. Process Question Diagrams (Targets live test .q-text and review card containers)
-      const qText = card.querySelector('.q-text') || card.querySelector('div:first-child');
-      if (qText && shortcodeRegex.test(qText.innerHTML)) {
-        qText.innerHTML = qText.innerHTML.replace(shortcodeRegex, (match, pathCode) => {
-          const fullFilePath = resolveAssetPath(pathCode);
-          return `
-            <div class="structural-diagram-box" style="margin: 12px auto; text-align: center; max-width: 500px;">
-              <img src="${BASE_URL}${fullFilePath}" alt="${fullFilePath}" style="width: 100%; height: auto; display: block;" loading="lazy" />
-            </div>
-          `;
-        });
-      }
+    function replaceShortcodes(element, renderDiagram) {
+      const original = element.innerHTML;
+      const rendered = original.replace(shortcodeRegex, (_match, pathCode) => {
+        const assetPath = resolveAssetPath(pathCode);
+        return renderDiagram(BASE_URL + assetPath, assetPath);
+      });
+      if (rendered !== original) element.innerHTML = rendered;
+    }
 
-      // 2. Process Option Diagrams
-      const optionLabels = card.querySelectorAll('.option-label span, .option-text');
-      optionLabels.forEach(label => {
-        if (shortcodeRegex.test(label.innerHTML)) {
-          label.innerHTML = label.innerHTML.replace(shortcodeRegex, (match, pathCode) => {
-            const fullFilePath = resolveAssetPath(pathCode);
-            return `
-              <span class="option-diagram" style="display: inline-block; vertical-align: middle; margin: 4px 6px;">
-                <img src="${BASE_URL}${fullFilePath}" alt="${fullFilePath}" style="max-height: auto; width: 70%; vertical-align: middle;" loading="lazy" />
-              </span>
-            `;
-          });
-        }
+    cards.forEach(card => {
+      const qText = card.querySelector('.q-text') || card.querySelector('div:first-child');
+      if (qText) replaceShortcodes(qText, dh_questionDiagram);
+
+      card.querySelectorAll('.option-label span, .option-text').forEach(label => {
+        replaceShortcodes(label, (url, assetPath) => {
+          const width = dh_diagramWidths[assetPath] ?? 420;
+          return `<span class="option-diagram" style="display:inline-block;vertical-align:middle;max-width:min(${width}px, 100%);">
+            <img src="${url}" alt="${assetPath}" style="${dh_diagramImageStyle}" loading="lazy" />
+          </span>`;
+        });
       });
     });
 
