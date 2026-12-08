@@ -212,5 +212,7 @@
     }
   }
   window.printSummaryOnly=()=>openPrint('Summary',['dh-summary-report-card-panel']);
-  window.printFullReview=()=>openPrint('FullReview',['dh-summary-report-card-panel','dh-full-review-report-panel']);
+  window.printFullReview=()=>document.getElementById('dh-quiz-result')?.dataset.mhFullReviewPdf === 'summary'
+    ? window.printSummaryOnly()
+    : openPrint('FullReview',['dh-summary-report-card-panel','dh-full-review-report-panel']);
 })();

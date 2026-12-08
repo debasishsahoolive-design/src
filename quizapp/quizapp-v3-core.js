@@ -33,10 +33,33 @@
 
 /* Original assessment script 1 */
 
-  // Paste your full 'New Deployment' macro URL inside the quotes below
-   // V12 testing default. Future admin configuration will replace this local setting.
-   const MH_FULL_REVIEW_MIN_SCORE = 0;
   const dh_BACKEND_URL = "https://script.google.com/macros/s/AKfycbxlpbXKOn-SXZKUGwTsVez9sJZ-vfoiqL7fkhySJJwgiHdyjtsvZzVRVujkTTaTaT-G/exec";
+  const MH_SELF_ASSESSMENT_PDF_POLICY_URL = "https://script.google.com/macros/s/AKfycbxdtc2Wdjd6uVofHhwcwvy4fQQkgpeFayyNJOI_EeX5ORrskC689kjFnR-64qTTmT_V/exec?action=getSelfAssessmentPdfPolicy";
+
+  async function dh_loadSelfAssessmentPdfMinimum() {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(MH_SELF_ASSESSMENT_PDF_POLICY_URL, {
+        cache: "no-store", credentials: "omit", signal: controller.signal
+      });
+      if (!response.ok) return null;
+      const {fullReviewMinimumPercent} = await response.json();
+      if (Number.isInteger(fullReviewMinimumPercent) &&
+          fullReviewMinimumPercent >= 0 && fullReviewMinimumPercent <= 100) {
+        return fullReviewMinimumPercent;
+      }
+    } catch (error) {
+      console.warn("Self-assessment PDF settings unavailable", error);
+    } finally {
+      clearTimeout(timeout);
+    }
+    return null;
+  }
+
+  function dh_selfAssessmentFullReviewAllowed(score, total, minimum) {
+    return minimum !== null && total > 0 && score * 100 > minimum * total;
+  }
 
   let dh_allServerQuestions = []; 
   let dh_activeQuestions = [];    
@@ -529,6 +552,7 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
     </section>`;
     let rawScore = 0; 
     let trackingMatrix = [];
+    const pdfMinimumPromise = dh_loadSelfAssessmentPdfMinimum();
 
     for (let i = 0; i < dh_activeQuestions.length; i++) {
       const q = dh_activeQuestions[i];
@@ -582,13 +606,14 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
     }
     // Re-render the current card using its completed evaluation so the detailed solution is unlocked.
     if (typeof dh_renderActiveCard === "function") dh_renderActiveCard();
-    dh_renderFinalTranscriptReportHTML(rawScore, trackingMatrix, cls, chSelected, stSelected, nameInput, emailInput, timeTakenSeconds, timeTakenFormatted);
+    const pdfMinimum = await pdfMinimumPromise;
+    dh_renderFinalTranscriptReportHTML(rawScore, trackingMatrix, cls, chSelected, stSelected, nameInput, emailInput, timeTakenSeconds, timeTakenFormatted, pdfMinimum);
   }
 
 
 /* Original assessment script 6 */
 
-  function dh_renderFinalTranscriptReportHTML(rawScore, trackingMatrix, cls, chSelected, stSelected, nameInput, emailInput, timeTakenSeconds = 0, timeTakenFormatted = "00:00:00") {
+  function dh_renderFinalTranscriptReportHTML(rawScore, trackingMatrix, cls, chSelected, stSelected, nameInput, emailInput, timeTakenSeconds = 0, timeTakenFormatted = "00:00:00", pdfMinimum = null) {
     const resultDisplay = document.getElementById("dh-quiz-result");
     const calculatedPercentage = Math.round((rawScore / dh_activeQuestions.length) * 100);
     const safePrintFileName = `${chSelected.replace(/[\s:]+/g, '_')}_${nameInput.replace(/[\s]+/g, '_')}`;
@@ -664,15 +689,25 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
   </div>`;
     }).join('');
 
-    dh_injectAndRenderDashboardUI(rawScore, reportRowsHtml, fullResponseReviewCardsHtml, calculatedPercentage, safePrintFileName, cls, chSelected, stSelected, nameInput, emailInput, trackingMatrix, timeTakenSeconds, timeTakenFormatted);
+    dh_injectAndRenderDashboardUI(rawScore, reportRowsHtml, fullResponseReviewCardsHtml, calculatedPercentage, safePrintFileName, cls, chSelected, stSelected, nameInput, emailInput, trackingMatrix, timeTakenSeconds, timeTakenFormatted, pdfMinimum);
   }
 
 
 /* Original assessment script 7 */
 
-  function dh_injectAndRenderDashboardUI(rawScore, reportRowsHtml, fullResponseReviewCardsHtml, calculatedPercentage, safePrintFileName, cls, chSelected, stSelected, nameInput, emailInput, trackingMatrix, timeTakenSeconds = 0, timeTakenFormatted = "00:00:00") {
+  function dh_injectAndRenderDashboardUI(rawScore, reportRowsHtml, fullResponseReviewCardsHtml, calculatedPercentage, safePrintFileName, cls, chSelected, stSelected, nameInput, emailInput, trackingMatrix, timeTakenSeconds = 0, timeTakenFormatted = "00:00:00", pdfMinimum = null) {
     const resultDisplay = document.getElementById("dh-quiz-result");
-    const unlockReviewPrintBtn = (calculatedPercentage >= MH_FULL_REVIEW_MIN_SCORE) ? `<button onclick="printFullReview()" style="flex:1; padding:12px; background:#16a34a; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px; box-shadow:0 2px 4px rgba(22,163,74,0.15);">📄 Print Full Review Card</button>` : "";
+    const fullReviewAllowed = dh_selfAssessmentFullReviewAllowed(rawScore, dh_activeQuestions.length, pdfMinimum);
+    resultDisplay.dataset.mhFullReviewPdf = fullReviewAllowed ? "full" : "summary";
+    const pdfAction = fullReviewAllowed
+      ? '<button onclick="printFullReview()" style="flex:1;padding:12px;background:#16a34a;color:white;border:0;border-radius:6px;font-weight:bold;cursor:pointer;font-size:14px">Print Full Review PDF</button>'
+      : '<button onclick="printSummaryOnly()" style="flex:1;padding:12px;background:#0284c7;color:white;border:0;border-radius:6px;font-weight:bold;cursor:pointer;font-size:14px">Print Summary PDF</button>';
+    let pdfNotice = "";
+    if (!fullReviewAllowed) {
+      pdfNotice = pdfMinimum === null
+        ? "Summary PDF available. The full review PDF setting could not be loaded."
+        : `Summary PDF available. A score above ${pdfMinimum}% unlocks the full review PDF.`;
+    }
 
     resultDisplay.innerHTML = `
       <div id="dh-summary-report-card-panel" style="padding:clamp(16px,3vw,30px); border:1px solid #d7e0eb; background:#ffffff; border-radius:16px; margin-bottom:30px; box-shadow:0 12px 32px rgba(15,23,42,0.07); color:#1e293b;">
@@ -703,11 +738,14 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
           <tbody>${reportRowsHtml}</tbody>
         </table>
         <div style="display: flex; gap: 12px;" class="dh-action-buttons-wrapper">
-          <button onclick="printSummaryOnly()" style="flex:1; padding:12px; background:#0284c7; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">🖨️ Print Summary</button>
-          ${unlockReviewPrintBtn}
+          ${pdfAction}
           <button onclick="localStorage.clear(); location.reload();" style="flex:1; padding:12px; background:#64748b; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer; font-size:14px;">🔄 New Test</button>
         </div>
+        ${pdfNotice ? `<p class="print-hide" style="margin:12px 0 0">${pdfNotice}</p>` : ""}
       </div>
+      <style media="print">
+        #dh-quiz-result[data-mh-full-review-pdf="summary"] #dh-full-review-report-panel { display: none !important; }
+      </style>
       <div id="dh-full-review-report-panel" style="margin-top:35px; border-top:2px solid #e2e8f0; padding-top:25px;">
         <h3 style="color:#0f172a; margin-bottom:18px; font-size:19px; border-left:4px solid #2563eb; padding-left:10px;">Complete Questions & Solutions Review</h3>
         <div>${fullResponseReviewCardsHtml}</div>
@@ -835,6 +873,9 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
   }
 
 function printFullReview() {
+    if (document.getElementById("dh-quiz-result")?.dataset.mhFullReviewPdf !== "full") {
+      return printSummaryOnly();
+    }
     const ch = localStorage.getItem("dh_chapter") || document.getElementById("dh-chapter-select")?.value || "Chapter";
     const st = localStorage.getItem("dh_set") || document.getElementById("dh-set-select")?.value || "Set";
     const student = localStorage.getItem("dh_student_name") || document.getElementById("dh-student-name")?.value || "Student";
