@@ -310,6 +310,9 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
     shell.setAttribute("role", "region");
     shell.setAttribute("aria-label", "Mathematics Hub assessment header");
     shell.innerHTML = '<div class="dh-compact-row"><button type="button" id="dh-compact-menu" aria-label="Assessment menu" aria-expanded="false" aria-controls="dh-compact-menu-panel"><span aria-hidden="true">☰</span></button><div class="dh-compact-brand"><img alt="" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi3ONJWQovB4I871oWpfcqXRYJuU_g30ObriWn8So_7wgHWQXW6mJYO_IdS_ysQ3ENBQGc-ZknlCELvBODyGywJ7teXstdo0eZJusPM5BSSRw50X77EcjLJoe5WQfkEMvei9ZynS0pzAv2UFQZzJM33bI8qgAAcEZpjRiHeVCiFl2DGgd7qKk5N_qkre9z-/s1600/image.png"><span>Mathematics Hub</span></div><button type="button" id="dh-compact-theme" aria-label="Switch color theme">☾</button></div><div id="dh-compact-menu-panel" hidden><button type="button" id="dh-compact-jump">Assessment</button></div>';
+    // DEV clock outline: decorative only; keep the original countdown node.
+    const timerLabel = floatingTimer.querySelector(".dh-timer-label");
+    if (timerLabel) timerLabel.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Time left</span>';
     shell.insertBefore(floatingTimer, shell.lastElementChild);
     document.body.appendChild(shell);
     const style = document.createElement("style");
@@ -322,10 +325,13 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
       #dh-compact-shell button {box-sizing:border-box;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:44px;}
       #dh-compact-shell .dh-compact-row button {width:44px;font-size:23px;line-height:1;padding:0;}
       #dh-compact-shell button:focus-visible {outline:2px solid #0d9488;outline-offset:-3px;}
-      #dh-compact-shell #dh-timer-box {position:static!important;inset:auto!important;max-width:760px!important;width:100%!important;box-sizing:border-box!important;min-height:32px!important;height:32px!important;margin:0 auto 6px!important;padding:2px 12px!important;justify-content:center!important;align-items:center!important;gap:10px!important;flex-wrap:nowrap!important;animation:none!important;transition:none!important;transform:none!important;box-shadow:none!important;backdrop-filter:none!important;font-size:12px!important;border-radius:8px!important;}
+      #dh-compact-shell #dh-timer-box {position:static!important;inset:auto!important;max-width:calc(100% - 16px)!important;width:max-content!important;box-sizing:border-box!important;min-height:34px!important;height:34px!important;margin:0 auto 7px!important;padding:3px 11px!important;justify-content:center!important;align-items:center!important;gap:10px!important;flex-wrap:nowrap!important;animation:none!important;transition:none!important;transform:none!important;box-shadow:none!important;backdrop-filter:none!important;font-size:11px!important;border:1px solid #99b9c1!important;border-radius:18px!important;background:#f5fbfc!important;color:#285767!important;}
       #dh-compact-shell #dh-timer-box[style*="display: none"], #dh-compact-shell #dh-timer-box[style*="display:none"] {display:none!important;}
-      #dh-compact-shell #dh-time-counter {min-width:14ch;box-sizing:border-box;text-align:center;white-space:nowrap;margin:0!important;padding:2px 5px!important;font-size:14px!important;line-height:1.2!important;letter-spacing:0!important;font-variant-numeric:tabular-nums!important;}
-      #dh-compact-shell .dh-timer-label {display:inline!important;white-space:nowrap;}
+      #dh-compact-shell #dh-time-counter {min-width:12ch;box-sizing:border-box;text-align:center;white-space:nowrap;margin:0!important;padding:0!important;font-family:ui-monospace,Consolas,'Courier New',monospace!important;font-size:15px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;font-variant-numeric:tabular-nums!important;color:#123e50!important;background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important;}
+      #dh-compact-shell .dh-timer-label {display:inline-flex!important;align-items:center;gap:5px;white-space:nowrap;font-weight:600;}
+      #dh-compact-shell .dh-timer-label svg {display:block;flex:none;}
+      html.mh-dark #dh-compact-shell #dh-timer-box {background:#152e39!important;border-color:#4a7783!important;color:#a9d9dc!important;}
+      html.mh-dark #dh-compact-shell #dh-time-counter {color:#e5f7f6!important;}
       #dh-compact-shell #dh-compact-menu-panel {position:absolute;top:100%;left:8px;background:#fff;border:1px solid #dbe4ef;box-shadow:0 6px 18px #0002;border-radius:10px;padding:4px;min-width:170px;}
       #dh-compact-shell #dh-compact-menu-panel[hidden] {display:none!important;}
       #dh-compact-shell #dh-compact-menu-panel button {display:block;text-align:left;width:100%;padding:0 12px;}
