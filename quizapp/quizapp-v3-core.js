@@ -373,6 +373,13 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
         html.dh-compact-header-present :is(.content-outer,.content-inner,.main-inner,.column-center-outer) {width:100%!important;padding-inline:0!important;}
       }
       /* DEV mobile: keep the logo intact and attach the clock closely to the banner. */
+      /* Desktop branding only: edge-aligned controls and a slightly larger emblem. */
+      @media screen and (min-width:601px) {
+        #dh-compact-shell .dh-compact-row {width:100%;max-width:none;height:54px;padding-inline:clamp(4px,1vw,16px);}
+        #dh-compact-shell .dh-compact-brand {font-size:20px;gap:8px;}
+        #dh-compact-shell .dh-compact-brand img {width:38px;height:38px;}
+        #dh-compact-shell #dh-compact-menu-panel {left:calc(8px + clamp(4px,1vw,16px));}
+      }
       @media (max-width:600px) {
         #dh-compact-shell {padding:env(safe-area-inset-top,0px) 4px 0!important;}
         #dh-compact-shell .dh-compact-row {height:44px;gap:2px;}
