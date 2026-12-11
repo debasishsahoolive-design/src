@@ -338,6 +338,17 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
       html.mh-dark #dh-compact-shell,html.mh-dark #dh-compact-shell #dh-compact-menu-panel {background:#142235;color:#e8f1fb;border-color:#40546c;}
       #dh-compact-spacer {height:var(--dh-compact-height,51px);width:100%;pointer-events:none;}
       html:has(#dh-compact-shell) {scroll-padding-top:calc(var(--dh-compact-height,51px) + 8px);}
+      /* DEV mobile: keep the logo intact and attach the clock closely to the banner. */
+      @media (max-width:600px) {
+        #dh-compact-shell {padding:env(safe-area-inset-top,0px) 4px 0!important;}
+        #dh-compact-shell .dh-compact-row {height:44px;gap:2px;}
+        #dh-compact-shell .dh-compact-brand {gap:4px;font-size:clamp(12px,3.7vw,16px);}
+        #dh-compact-shell #dh-timer-box {min-height:28px!important;height:28px!important;margin:0 auto 2px!important;padding:1px 8px!important;gap:7px!important;}
+        #dh-compact-shell #dh-time-counter {font-size:14px!important;}
+        #dh-compact-shell .dh-timer-label svg {width:16px;height:16px;}
+        html:has(#dh-compact-shell) body:has(.quiz-main-system-wrapper) .quiz-main-system-wrapper {padding-top:3px!important;}
+        html:has(#dh-compact-shell) {scroll-padding-top:calc(var(--dh-compact-height,45px) + 3px);}
+      }
       @media print {#dh-compact-shell,#dh-compact-spacer {display:none!important;}}
     `;
     document.head.appendChild(style);
