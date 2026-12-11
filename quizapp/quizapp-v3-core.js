@@ -380,6 +380,10 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
         #dh-compact-shell .dh-compact-brand img {width:38px;height:38px;}
         #dh-compact-shell #dh-compact-menu-panel {left:calc(8px + clamp(4px,1vw,16px));}
       }
+      /* Wide desktop: align the existing timer next to the menu in the same row. */
+      @media screen and (min-width:900px) {
+        #dh-compact-shell #dh-timer-box {position:absolute!important;inset:calc(env(safe-area-inset-top,0px) + 10px) auto auto calc(8px + clamp(4px,1vw,16px) + 52px)!important;margin:0!important;}
+      }
       @media (max-width:600px) {
         #dh-compact-shell {padding:env(safe-area-inset-top,0px) 4px 0!important;}
         #dh-compact-shell .dh-compact-row {height:44px;gap:2px;}
