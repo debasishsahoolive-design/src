@@ -322,24 +322,113 @@ if (poolCount < 1 || poolCount > Math.min(30, dh_allServerQuestions.length)) {
   window.mhV3Ready(() => {
     const floatingTimer = document.getElementById("dh-timer-box");
     floatingTimer.style.display = "none";
-    let timerFloatThreshold = 0;
-    const updateFloatingTimer = () => {
-      if (!floatingTimer || floatingTimer.style.display === "none" || document.body.classList.contains("dh-quiz-submitted")) return;
-      const shouldFloat = window.scrollY > timerFloatThreshold;
-      floatingTimer.classList.toggle("dh-timer-floating", shouldFloat);
+    // DEV compact shell: keep the original timer node and countdown unchanged.
+    const quiz = floatingTimer.closest(".dh-quiz-container");
+    const spacer = document.createElement("div");
+    spacer.id = "dh-compact-spacer";
+    spacer.setAttribute("aria-hidden", "true");
+    quiz.prepend(spacer);
+    const shell = document.createElement("div");
+    shell.id = "dh-compact-shell";
+    shell.setAttribute("role", "region");
+    shell.setAttribute("aria-label", "Mathematics Hub assessment header");
+    shell.innerHTML = '<div class="dh-compact-row"><button type="button" id="dh-compact-menu" aria-label="Assessment menu" aria-expanded="false" aria-controls="dh-compact-menu-panel"><span aria-hidden="true">☰</span></button><div class="dh-compact-brand"><img alt="" src="https://cdn.jsdelivr.net/gh/debasishsahoolive-design/src@d2cf40b832d1be25e791761f02b2b5593bf7d7ae/media/mathematics-hub-emblem.svg"><span>Mathematics Hub</span></div><button type="button" id="dh-compact-theme" aria-label="Switch color theme">☾</button></div><div id="dh-compact-menu-panel" hidden><button type="button" id="dh-compact-jump">Assessment</button></div>';
+    // DEV clock outline: decorative only; keep the original countdown node.
+    const timerLabel = floatingTimer.querySelector(".dh-timer-label");
+    if (timerLabel) timerLabel.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Time left</span>';
+    shell.insertBefore(floatingTimer, shell.lastElementChild);
+    document.body.appendChild(shell);
+    // The public Blogger theme has a separate global theme toggle. Reuse its handler.
+    const root = document.documentElement;
+    root.classList.add("dh-compact-header-present");
+    const viewport = document.querySelector('meta[name="viewport"]');
+    if (viewport && /width\s*=\s*1100\b/.test(viewport.content)) viewport.content = "width=device-width, initial-scale=1.0";
+    const style = document.createElement("style");
+    style.id = "dh-compact-shell-style";
+    style.textContent = `
+      #dh-compact-shell {position:fixed!important;inset:0 0 auto!important;z-index:2147483002!important;box-sizing:border-box!important;padding:env(safe-area-inset-top,0px) 8px 0!important;background:#fff;color:#14243d;border-bottom:1px solid #dbe4ef;box-shadow:0 3px 12px rgba(15,23,42,.09);font:600 14px/1.3 system-ui,sans-serif;isolation:isolate;}
+      html.dh-compact-header-present #mh-theme-toggle {display:none!important;}
+      #dh-compact-shell .dh-compact-row {display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;max-width:760px;height:50px;margin:0 auto;box-sizing:border-box;}
+      #dh-compact-shell .dh-compact-brand {display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;white-space:nowrap;font-size:clamp(13px,3.7vw,17px);font-weight:750;}
+      #dh-compact-shell .dh-compact-brand img {display:block;width:30px;height:30px;object-fit:contain;flex:none;margin:0;padding:0;border:0;background:transparent;}
+      #dh-compact-shell button {box-sizing:border-box;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:44px;}
+      #dh-compact-shell .dh-compact-row button {width:44px;font-size:23px;line-height:1;padding:0;}
+      #dh-compact-shell button:focus-visible {outline:2px solid #0d9488;outline-offset:-3px;}
+      #dh-compact-shell #dh-timer-box {position:static!important;inset:auto!important;max-width:calc(100% - 16px)!important;width:max-content!important;box-sizing:border-box!important;min-height:34px!important;height:34px!important;margin:0 auto 7px!important;padding:3px 11px!important;justify-content:center!important;align-items:center!important;gap:10px!important;flex-wrap:nowrap!important;animation:none!important;transition:none!important;transform:none!important;box-shadow:none!important;backdrop-filter:none!important;font-size:11px!important;border:1px solid #99b9c1!important;border-radius:18px!important;background:#f5fbfc!important;color:#285767!important;}
+      #dh-compact-shell #dh-timer-box[style*="display: none"], #dh-compact-shell #dh-timer-box[style*="display:none"] {display:none!important;}
+      #dh-compact-shell #dh-time-counter {min-width:12ch;box-sizing:border-box;text-align:center;white-space:nowrap;margin:0!important;padding:0!important;font-family:ui-monospace,Consolas,'Courier New',monospace!important;font-size:15px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;font-variant-numeric:tabular-nums!important;color:#123e50!important;background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important;}
+      #dh-compact-shell .dh-timer-label {display:inline-flex!important;align-items:center;gap:5px;white-space:nowrap;font-weight:600;}
+      #dh-compact-shell .dh-timer-label svg {display:block;flex:none;}
+      html.mh-dark #dh-compact-shell #dh-timer-box {background:#152e39!important;border-color:#4a7783!important;color:#a9d9dc!important;}
+      html.mh-dark #dh-compact-shell #dh-time-counter {color:#e5f7f6!important;}
+      #dh-compact-shell #dh-compact-menu-panel {position:absolute;top:100%;left:8px;background:#fff;border:1px solid #dbe4ef;box-shadow:0 6px 18px #0002;border-radius:10px;padding:4px;min-width:170px;}
+      #dh-compact-shell #dh-compact-menu-panel[hidden] {display:none!important;}
+      #dh-compact-shell #dh-compact-menu-panel button {display:block;text-align:left;width:100%;padding:0 12px;}
+      html.mh-dark #dh-compact-shell,html.mh-dark #dh-compact-shell #dh-compact-menu-panel {background:#142235;color:#e8f1fb;border-color:#40546c;}
+      #dh-compact-spacer {height:var(--dh-compact-height,51px);width:100%;pointer-events:none;}
+      html.dh-compact-header-present {scroll-padding-top:calc(var(--dh-compact-height,51px) + 8px);}
+      @media screen and (max-width:800px) {
+        html.dh-compact-header-present body {min-width:0!important;width:auto!important;padding-inline:0!important;}
+        html.dh-compact-header-present :is(.content-outer,.content-fauxcolumn-outer,.region-inner,.main-outer,.main-inner,.columns,.column-center-outer,.column-center-inner) {box-sizing:border-box;min-width:0!important;max-width:100%!important;}
+        html.dh-compact-header-present :is(.content-outer,.content-inner,.main-inner,.column-center-outer) {width:100%!important;padding-inline:0!important;}
+      }
+      /* DEV mobile: keep the logo intact and attach the clock closely to the banner. */
+      @media (max-width:600px) {
+        #dh-compact-shell {padding:env(safe-area-inset-top,0px) 4px 0!important;}
+        #dh-compact-shell .dh-compact-row {height:44px;gap:2px;}
+        #dh-compact-shell .dh-compact-brand {gap:4px;font-size:clamp(12px,3.7vw,16px);}
+        #dh-compact-shell #dh-timer-box {min-height:28px!important;height:28px!important;margin:0 auto 2px!important;padding:1px 8px!important;gap:7px!important;}
+        #dh-compact-shell #dh-time-counter {font-size:14px!important;}
+        #dh-compact-shell .dh-timer-label svg {width:16px;height:16px;}
+        html:has(#dh-compact-shell) body:has(.quiz-main-system-wrapper) .quiz-main-system-wrapper {padding-top:3px!important;}
+        html:has(#dh-compact-shell) {scroll-padding-top:calc(var(--dh-compact-height,45px) + 3px);}
+      }
+      @media print {#dh-compact-shell,#dh-compact-spacer {display:none!important;}}
+    `;
+    document.head.appendChild(style);
+    const measure = () => {
+      document.documentElement.style.setProperty("--dh-compact-height", Math.ceil(shell.getBoundingClientRect().height) + "px");
     };
-    const measureTimerPosition = () => {
-      if (!floatingTimer) return;
-      const wasFloating = floatingTimer.classList.contains("dh-timer-floating");
-      floatingTimer.classList.remove("dh-timer-floating");
-      timerFloatThreshold = floatingTimer.getBoundingClientRect().top + window.scrollY - 12;
-      if (wasFloating) floatingTimer.classList.add("dh-timer-floating");
-      updateFloatingTimer();
+    const menu = shell.querySelector("#dh-compact-menu");
+    const panel = shell.querySelector("#dh-compact-menu-panel");
+    const jump = shell.querySelector("#dh-compact-jump");
+    const theme = shell.querySelector("#dh-compact-theme");
+    const target = () => document.body.classList.contains("dh-quiz-submitted") ? "dh-quiz-result" : document.body.classList.contains("dh-quiz-active") ? "dh-dynamic-quiz-card-space" : "dh-quiz-config-dashboard";
+    const closeMenu = () => { panel.hidden = true; menu.setAttribute("aria-expanded","false"); };
+    menu.addEventListener("click", () => {
+      if (!panel.hidden) { closeMenu(); return; }
+      jump.textContent = target() === "dh-quiz-result" ? "Results" : target() === "dh-dynamic-quiz-card-space" ? "Current question" : "Assessment setup";
+      panel.hidden = false; menu.setAttribute("aria-expanded","true");
+    });
+    jump.addEventListener("click", () => {
+      closeMenu(); const el = document.getElementById(target()); if (el) el.scrollIntoView({block:"start",behavior:"instant"});
+      menu.focus({preventScroll:true});
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) { closeMenu(); menu.focus({preventScroll:true}); } });
+    document.addEventListener("click", e => { if (!shell.contains(e.target)) closeMenu(); });
+    const syncTheme = () => {
+      const dark = document.documentElement.classList.contains("mh-dark");
+      theme.textContent = dark ? "☀" : "☾";
+      theme.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      theme.setAttribute("aria-pressed", String(dark));
     };
-    window.addEventListener("scroll", updateFloatingTimer, { passive: true });
-    window.addEventListener("resize", measureTimerPosition);
-    window.dhRefreshFloatingTimerPosition = measureTimerPosition;
-    window.dhStopFloatingTimer = () => floatingTimer && floatingTimer.classList.remove("dh-timer-floating");
+    theme.addEventListener("click", () => {
+      const original = document.getElementById("mh-theme-toggle");
+      if (original && original !== theme) original.click();
+      else {
+        const dark = root.classList.toggle("mh-dark");
+        try { localStorage.setItem("mh-theme-mode", dark ? "dark" : "light"); } catch(e) {}
+      }
+      syncTheme();
+    });
+    new MutationObserver(syncTheme).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
+    syncTheme();
+    if (typeof ResizeObserver === "function") new ResizeObserver(measure).observe(shell);
+    new MutationObserver(measure).observe(floatingTimer,{attributes:true,attributeFilter:["style"]});
+    window.addEventListener("resize", measure, {passive:true});
+    window.dhRefreshFloatingTimerPosition = measure;
+    window.dhStopFloatingTimer = measure;
+    measure();
     document.getElementById("dh-question-progress-panel").style.display = "none";
     document.getElementById("dh-segmented-tracker").style.display = "none";
     document.getElementById("dh-quiz-nav-panel").style.display = "none";
